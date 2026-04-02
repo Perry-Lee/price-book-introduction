@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Price Book — Know What Things Actually Cost</title>
+  <meta name="description" content="Scan receipts, track price trends, and compare stores — Price Book puts you in control of your grocery budget." />
+  <style>
+    :root {
+      --bg:     #FBF6E3;
+      --text:   #2A1E00;
+      --muted:  #8C7A55;
+      --muted3: #C4B48A;
+      --border: #E8DFC0;
+      --card:   #F5EDD0;
+      --card2:  #EDE2C0;
+      --accent: #C47A1E;
+      --green:  #4A7C4E;
+      --red:    #B54A2F;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-weight: 300;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    body::after {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+      opacity: .35;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 52px;
+      background: rgba(251,246,227,.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--text); text-decoration: none;
+    }
+    .nav-logo-icon {
+      width: 30px; height: 30px; border-radius: 7px; overflow: hidden;
+    }
+    .nav-logo-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .nav-right { display: flex; align-items: center; gap: 32px; }
+    .nav-link { font-size: .83rem; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .nav-link:hover { color: var(--text); }
+    .nav-cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--text); color: var(--bg);
+      padding: 9px 20px; border-radius: 100px;
+      font-size: .83rem; font-weight: 500; text-decoration: none;
+      transition: background .2s, transform .15s;
+    }
+    .nav-cta:hover { background: var(--accent); transform: scale(1.02); }
+
+    /* ── HERO ── */
+    .hero-wrap {
+      max-width: 1200px; margin: 0 auto;
+      padding: 130px 52px 80px;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 60px;
+      align-items: center;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 100px; padding: 5px 14px;
+      font-size: .72rem; font-weight: 500; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 24px;
+      animation: fadeUp .55s ease both;
+    }
+    .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .hero-title {
+      font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+      font-size: clamp(2.6rem, 4.5vw, 4.2rem);
+      font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
+      margin-bottom: 22px;
+      animation: fadeUp .55s .08s ease both;
+    }
+    .hero-title em { font-style: italic; color: var(--accent); }
+    .hero-sub {
+      font-size: 1.05rem; color: var(--muted); line-height: 1.75;
+      max-width: 400px; margin-bottom: 40px;
+      animation: fadeUp .55s .16s ease both;
+    }
+    .hero-actions {
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      animation: fadeUp .55s .24s ease both;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--text); color: var(--bg);
+      padding: 13px 26px; border-radius: 100px;
+      font-size: .92rem; font-weight: 500; text-decoration: none;
+      box-shadow: 0 8px 30px rgba(42,30,0,.18);
+      transition: background .2s, transform .15s, box-shadow .2s;
+    }
+    .btn-primary:hover { background: var(--accent); transform: translateY(-2px); box-shadow: 0 14px 40px rgba(196,122,30,.3); }
+    .btn-ghost {
+      font-size: .88rem; color: var(--muted); text-decoration: none;
+      padding-bottom: 2px; border-bottom: 1px solid var(--border);
+      transition: color .2s, border-color .2s;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted3); }
+    .hero-note { margin-top: 18px; font-size: .75rem; color: var(--muted3); animation: fadeUp .55s .32s ease both; }
+
+    /* ── PHONE SHELL ── */
+    .hero-visual {
+      display: flex; justify-content: center; align-items: center;
+      position: relative;
+      animation: fadeUp .7s .2s ease both;
+    }
+    .phone {
+      width: 300px;
+      background: #181818;
+      border-radius: 50px;
+      padding: 14px;
+      box-shadow:
+        0 60px 120px rgba(42,30,0,.4),
+        0 0 0 1px rgba(255,255,255,.08),
+        inset 0 1px 0 rgba(255,255,255,.1);
+      position: relative; z-index: 2;
+    }
+    .phone-island {
+      width: 90px; height: 26px;
+      background: #000; border-radius: 0 0 18px 18px;
+      margin: 0 auto 10px;
+    }
+    .phone-screen {
+      background: #FAF5E1;
+      border-radius: 36px;
+      overflow: hidden;
+      min-height: 520px;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── SCREEN: OVERVIEW ── */
+    .scr-overview { flex: 1; display: flex; flex-direction: column; }
+
+    /* Header */
+    .scr-hd {
+      padding: 16px 16px 0;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .scr-hd-title {
+      font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+      font-size: 1.25rem; font-weight: 700; color: #2A1E00; line-height: 1.1;
+    }
+    .scr-hd-sub { font-size: .6rem; color: #8C7A55; margin-top: 2px; }
+    .scr-add-btn {
+      background: white; border: 1px solid #E8DFC0; border-radius: 22px;
+      padding: 5px 11px; font-size: .6rem; font-weight: 500; color: #2A1E00;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    /* CPI Big Card */
+    .scr-cpi {
+      margin: 12px 16px 10px;
+      background: #FDEDB8; border: 1px solid #E8D48A;
+      border-radius: 18px; padding: 14px 16px;
+    }
+    .scr-cpi-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .scr-cpi-lbl { font-size: .65rem; font-weight: 600; color: #2A1E00; }
+    .scr-cpi-badge {
+      background: #FDDBA0; border-radius: 99px; padding: 3px 10px;
+      font-size: .58rem; font-weight: 700; color: #B87020;
+    }
+    .scr-cpi-main { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+    .scr-cpi-num {
+      font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+      font-size: 2.2rem; font-weight: 700; color: #C47A1E; line-height: 1;
+    }
+    .scr-cpi-num sup { font-size: 1rem; }
+    .scr-cpi-right { text-align: right; }
+    .scr-cpi-per { font-size: .58rem; color: #8C7A55; }
+    .scr-cpi-usd { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .9rem; font-weight: 700; color: #2A1E00; }
+
+    /* Gradient bar */
+    .scr-bar-wrap { position: relative; margin-bottom: 8px; }
+    .scr-bar {
+      height: 7px;
+      background: linear-gradient(90deg, #5CB85C 0%, #A8D440 30%, #F5C842 55%, #E87B3A 78%, #C84A2F 100%);
+      border-radius: 99px;
+    }
+    .scr-bar-thumb {
+      width: 13px; height: 13px;
+      background: white; border: 2.5px solid #888;
+      border-radius: 50%; position: absolute;
+      top: -3px; left: 60%; transform: translateX(-50%);
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+    .scr-bar-labels {
+      display: flex; justify-content: space-between;
+      margin-top: 4px; font-size: .7rem;
+    }
+
+    /* Movers */
+    .scr-movers { padding: 0 16px 10px; }
+    .scr-movers-title {
+      font-size: .65rem; font-weight: 700; color: #2A1E00;
+      display: flex; align-items: center; gap: 5px;
+      margin-bottom: 8px;
+    }
+    .scr-mover-group { margin-bottom: 6px; }
+    .scr-mover-tag {
+      font-size: .58rem; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase; margin-bottom: 5px;
+    }
+    .scr-mover-tag.up { color: #C47A1E; }
+    .scr-mover-tag.dn { color: #4A7C4E; }
+    .scr-mover-row {
+      display: flex; align-items: center;
+      gap: 6px; margin-bottom: 4px;
+    }
+    .scr-mover-emoji { font-size: 1rem; width: 20px; text-align: center; }
+    .scr-mover-name { font-size: .62rem; font-weight: 500; color: #2A1E00; flex: none; width: 58px; }
+    .scr-mover-bar { flex: 1; height: 4px; background: #E8DFC0; border-radius: 99px; overflow: hidden; }
+    .scr-mover-fill { height: 100%; border-radius: 99px; }
+    .scr-mover-fill.up { background: #C47A1E; }
+    .scr-mover-fill.dn { background: #4A7C4E; }
+    .scr-mover-pct { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .6rem; font-weight: 700; width: 42px; text-align: right; }
+    .scr-mover-pct.up { color: #C47A1E; }
+    .scr-mover-pct.dn { color: #4A7C4E; }
+
+    /* Recent item */
+    .scr-recent { padding: 0 16px 12px; }
+    .scr-recent-hd { display: flex; justify-content: space-between; margin-bottom: 7px; }
+    .scr-recent-title { font-size: .65rem; font-weight: 700; color: #2A1E00; display: flex; align-items: center; gap: 5px; }
+    .scr-recent-ct { font-size: .58rem; color: #8C7A55; }
+    .scr-recent-card {
+      background: white; border: 1px solid #E8DFC0;
+      border-radius: 14px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .scr-recent-avi {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #F5EDD0; font-size: 1.2rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .scr-recent-info { flex: 1; }
+    .scr-recent-name { font-size: .68rem; font-weight: 600; color: #2A1E00; }
+    .scr-recent-sub { font-size: .55rem; color: #8C7A55; }
+    .scr-recent-price { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .85rem; font-weight: 700; color: #2A1E00; }
+    .scr-recent-chg { font-size: .55rem; color: #C47A1E; text-align: right; }
+    .scr-fab {
+      width: 26px; height: 26px; background: #C47A1E; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .85rem; color: white; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* Tab bar */
+    .scr-tabs {
+      margin-top: auto;
+      display: flex; border-top: 1px solid #E8DFC0;
+      background: rgba(255,255,255,.6); padding: 8px 0 6px;
+    }
+    .scr-tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: .52rem; color: #8C7A55;
+    }
+    .scr-tab.active { color: #C47A1E; }
+    .scr-tab-icon { font-size: .9rem; }
+
+    /* ── FLOATING PILLS ── */
+    .pill {
+      position: absolute; z-index: 3;
+      background: white; border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 30px rgba(42,30,0,.14);
+      white-space: nowrap;
+    }
+    .pill-lbl { font-size: .6rem; color: var(--muted); margin-bottom: 2px; }
+    .pill-val { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .78rem; font-weight: 600; }
+    .pill.left  { left: -68px; top: 20%; animation: float 3.2s ease-in-out infinite; }
+    .pill.right { right: -68px; top: 58%; animation: float 3.8s ease-in-out infinite .6s; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+    /* ── STATS ── */
+    .stats-wrap { padding: 0 52px; margin-bottom: 110px; }
+    .stats-box {
+      background: var(--text); border-radius: 26px;
+      padding: 56px 64px;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+    }
+    .stat-item { padding: 0 20px; }
+    .stat-item + .stat-item { border-left: 1px solid rgba(251,246,227,.1); }
+    .stat-num { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 2.8rem; font-weight: 700; color: var(--bg); line-height: 1; margin-bottom: 8px; }
+    .stat-num span { font-size: 1.6rem; }
+    .stat-desc { font-size: .82rem; color: rgba(251,246,227,.45); line-height: 1.6; }
+
+    /* ── FEATURES ── */
+    .features-section { padding: 0 52px 110px; }
+    .section-head { margin-bottom: 52px; }
+    .eyebrow { font-size: .7rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+    .sec-title { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: clamp(1.9rem, 3.5vw, 2.9rem); font-weight: 700; line-height: 1.15; letter-spacing: -.025em; margin-bottom: 16px; }
+    .sec-sub { color: var(--muted); font-size: .97rem; line-height: 1.78; max-width: 460px; }
+
+    /* Feature cards with mini graphic previews */
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .fc {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+      transition: transform .22s, box-shadow .22s;
+      display: flex; flex-direction: column;
+    }
+    .fc:hover { transform: translateY(-5px); box-shadow: 0 18px 50px rgba(42,30,0,.1); }
+    .fc-graphic {
+      height: 140px; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fc-body { padding: 22px 24px 24px; }
+    .fc h3 { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .fc p { font-size: .855rem; color: var(--muted); line-height: 1.68; }
+    .fc.wide { grid-column: span 2; }
+    .fc.wide .fc-graphic { height: 180px; }
+
+    /* Graphic: CPI gauge */
+    .g-cpi {
+      background: linear-gradient(135deg, #FDEDB8 0%, #FDE49A 100%);
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .g-cpi-inner { text-align: center; }
+    .g-cpi-big { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: 2.6rem; font-weight: 700; color: #C47A1E; line-height: 1; }
+    .g-cpi-label { font-size: .72rem; color: #8C7A55; margin-top: 4px; }
+    .g-bar { width: 140px; height: 8px; border-radius: 99px; background: linear-gradient(90deg,#5CB85C,#F5C842,#C84A2F); margin: 8px auto 0; position: relative; }
+    .g-bar-dot { width: 14px; height: 14px; background: white; border: 2.5px solid #888; border-radius: 50%; position: absolute; top: -3px; left: 58%; transform: translateX(-50%); box-shadow: 0 2px 5px rgba(0,0,0,.2); }
+    .g-weather { display: flex; justify-content: space-between; width: 140px; margin: 4px auto 0; font-size: 1rem; }
+
+    /* Graphic: shelf items */
+    .g-shelf {
+      background: var(--bg); width: 100%; height: 100%;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; justify-content: center;
+    }
+    .g-shelf-item {
+      display: flex; align-items: center; gap: 10px;
+      background: white; border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 12px;
+    }
+    .g-shelf-emoji { font-size: 1.3rem; }
+    .g-shelf-name { font-size: .72rem; font-weight: 600; color: #2A1E00; flex: 1; }
+    .g-shelf-price { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .72rem; font-weight: 700; color: #2A1E00; }
+    .g-shelf-chg { font-size: .62rem; font-weight: 600; }
+    .g-shelf-chg.up { color: #C47A1E; }
+    .g-shelf-chg.dn { color: #4A7C4E; }
+
+    /* Graphic: chart line */
+    .g-chart {
+      background: white; border: 1px solid var(--border);
+      border-radius: 14px; margin: 14px; flex: 1;
+      display: flex; align-items: flex-end; padding: 12px;
+      gap: 3px; overflow: hidden;
+    }
+    .g-chart-wrap { background: var(--card); width: 100%; height: 100%; display: flex; align-items: flex-end; padding: 14px; border-radius: 14px; gap: 2px; position: relative; }
+    .g-chart-line {
+      position: absolute; inset: 14px;
+    }
+    .g-bar-chart { display: flex; align-items: flex-end; gap: 6px; width: 100%; }
+    .g-bc { border-radius: 4px 4px 0 0; background: var(--muted3); flex: 1; }
+    .g-bc.hi { background: var(--accent); }
+
+    /* Graphic: store compare */
+    .g-stores {
+      background: var(--bg); width: 100%; height: 100%;
+      padding: 16px 20px; display: flex; align-items: center; gap: 12px;
+    }
+    .g-store-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .g-store-hd { font-size: .65rem; font-weight: 700; color: #8C7A55; text-align: center; margin-bottom: 2px; }
+    .g-store-price {
+      background: white; border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px;
+      text-align: center;
+    }
+    .g-store-emoji { font-size: 1.1rem; display: block; margin-bottom: 3px; }
+    .g-store-amt { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .78rem; font-weight: 700; color: #2A1E00; }
+    .g-store-name { font-size: .55rem; color: #8C7A55; }
+    .g-store-price.best { border-color: #4A7C4E; background: #F0F8F0; }
+    .g-store-amt.best { color: #4A7C4E; }
+    .g-store-badge { font-size: .5rem; background: #4A7C4E; color: white; border-radius: 99px; padding: 1px 6px; display: inline-block; margin-top: 2px; }
+    .g-vs { font-size: .7rem; color: var(--muted3); font-weight: 600; }
+
+    /* Graphic: scanner */
+    .g-scan {
+      background: #1A1A1A; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .g-scan-receipt {
+      background: white; border-radius: 8px; padding: 10px 14px;
+      width: 120px;
+    }
+    .g-scan-line { height: 4px; background: #E8E8E8; border-radius: 2px; margin-bottom: 4px; }
+    .g-scan-line.short { width: 60%; }
+    .g-scan-line.price { background: #FDEDB8; }
+    .g-scan-beam {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 140px; height: 140px;
+    }
+    .g-scan-corner {
+      position: absolute; width: 20px; height: 20px;
+      border-color: #C47A1E; border-style: solid;
+    }
+    .g-scan-corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 3px 0 0 0; }
+    .g-scan-corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 3px 0 0; }
+    .g-scan-corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 3px; }
+    .g-scan-corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 3px 0; }
+    .g-scan-red { position: absolute; left: 8px; right: 8px; height: 2px; background: rgba(196,122,30,.7); top: 50%; animation: scanline 2s ease-in-out infinite; }
+    @keyframes scanline { 0%,100%{top:20%} 50%{top:80%} }
+
+    /* Graphic: widget */
+    .g-widget {
+      background: linear-gradient(135deg, #2A1E00 0%, #4A3810 100%);
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px;
+    }
+    .g-widget-sm {
+      background: #FAF5E1; border-radius: 16px; padding: 12px;
+      width: 90px; height: 90px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .g-widget-emoji { font-size: 1.4rem; }
+    .g-widget-name { font-size: .55rem; font-weight: 600; color: #2A1E00; }
+    .g-widget-price { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .7rem; font-weight: 700; color: #C47A1E; }
+    .g-widget-md {
+      background: #FAF5E1; border-radius: 16px; padding: 12px 14px;
+      width: 130px; height: 90px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .g-widget-rows { display: flex; flex-direction: column; gap: 5px; }
+    .g-widget-row { display: flex; justify-content: space-between; align-items: center; }
+    .g-widget-row-name { font-size: .52rem; color: #2A1E00; }
+    .g-widget-row-price { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .55rem; font-weight: 700; }
+    .g-widget-row-price.up { color: #C47A1E; }
+    .g-widget-row-price.dn { color: #4A7C4E; }
+
+    /* Graphic: icloud */
+    .g-cloud {
+      background: linear-gradient(160deg, #E8F4FF 0%, #D0E8FF 100%);
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 6px;
+    }
+    .g-cloud-icon { font-size: 3rem; }
+    .g-cloud-devices { display: flex; gap: 12px; align-items: center; }
+    .g-device { font-size: 1.4rem; opacity: .7; }
+    .g-sync-arrow { font-size: .8rem; color: #8CB8E8; }
+
+    /* ── HOW IT WORKS ── */
+    .how-section { padding: 0 52px 110px; }
+    .how-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; margin-top: 52px; }
+    .steps { display: flex; flex-direction: column; }
+    .step { display: grid; grid-template-columns: 50px 1fr; gap: 22px; align-items: flex-start; padding-bottom: 36px; position: relative; }
+    .step:not(:last-child)::before { content: ''; position: absolute; left: 24px; top: 50px; bottom: 0; width: 1px; background: var(--border); }
+    .step-n { width: 50px; height: 50px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .82rem; color: var(--muted); flex-shrink: 0; position: relative; z-index: 1; }
+    .step-body { padding-top: 12px; }
+    .step-body h3 { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 7px; }
+    .step-body p { font-size: .875rem; color: var(--muted); line-height: 1.7; }
+    .how-cards { display: flex; flex-direction: column; gap: 12px; }
+    .how-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 14px; transition: transform .2s; }
+    .how-card:hover { transform: translateX(5px); }
+    .how-card-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .how-card strong { font-size: .88rem; font-weight: 500; display: block; margin-bottom: 3px; }
+    .how-card span { font-size: .78rem; color: var(--muted); }
+
+    /* ── QUOTE ── */
+    .quote-section { max-width: 820px; margin: 0 auto; padding: 70px 52px 100px; text-align: center; }
+    .q-mark { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 5rem; line-height: .9; color: var(--muted3); margin-bottom: -16px; }
+    .q-text { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: clamp(1.3rem, 2.8vw, 1.8rem); font-style: italic; line-height: 1.55; margin-bottom: 24px; }
+    .q-attr { font-size: .82rem; color: var(--muted); }
+
+    /* ── CTA ── */
+    .cta-wrap { padding: 0 52px 80px; }
+    .cta-box { background: var(--text); border-radius: 26px; padding: 70px 64px; text-align: center; position: relative; overflow: hidden; }
+    .cta-box::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 65% 75% at 50% 115%, rgba(196,122,30,.38), transparent); }
+    .cta-box h2 { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; color: var(--bg); line-height: 1.15; margin-bottom: 16px; position: relative; }
+    .cta-box > p { color: rgba(251,246,227,.55); font-size: .97rem; margin-bottom: 38px; position: relative; }
+    .cta-btn { display: inline-flex; align-items: center; gap: 9px; background: var(--bg); color: var(--text); padding: 14px 28px; border-radius: 100px; font-size: .93rem; font-weight: 500; text-decoration: none; position: relative; transition: background .2s, color .2s, transform .15s; }
+    .cta-btn:hover { background: var(--accent); color: var(--bg); transform: translateY(-2px); }
+    .cta-note { color: rgba(251,246,227,.3); font-size: .75rem; margin-top: 18px; position: relative; }
+
+    /* ── FOOTER ── */
+    footer { border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 28px 52px; font-size: .8rem; color: var(--muted); }
+    footer a { color: var(--muted); text-decoration: none; transition: color .2s; }
+    footer a:hover { color: var(--text); }
+    .footer-links { display: flex; gap: 22px; }
+
+    /* ── SHELF PHONE ── */
+    .how-phone-wrap { display: flex; justify-content: center; align-items: center; }
+    .phone2 { width: 260px; background: #181818; border-radius: 46px; padding: 12px; box-shadow: 0 50px 100px rgba(42,30,0,.35), 0 0 0 1px rgba(255,255,255,.08); }
+    .phone2-island { width: 80px; height: 22px; background: #000; border-radius: 0 0 14px 14px; margin: 0 auto 8px; }
+    .phone2-screen { background: #FAF5E1; border-radius: 34px; overflow: hidden; }
+    .sh-hd { padding: 14px 14px 10px; text-align: center; }
+    .sh-hd-title { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 1.05rem; font-weight: 700; color: #2A1E00; }
+    .sh-seg { display: flex; background: #EDE2C0; border-radius: 12px; padding: 3px; margin: 0 14px 10px; gap: 2px; }
+    .sh-seg-btn { flex: 1; text-align: center; padding: 5px 0; font-size: .6rem; font-weight: 500; color: #8C7A55; border-radius: 10px; }
+    .sh-seg-btn.active { background: #C47A1E; color: white; }
+    .sh-cats { display: flex; gap: 6px; padding: 0 14px 10px; overflow: hidden; }
+    .sh-cat { display: flex; align-items: center; gap: 4px; background: #EDE2C0; border-radius: 99px; padding: 4px 10px; font-size: .58rem; font-weight: 500; color: #2A1E00; white-space: nowrap; }
+    .sh-cat.active { background: #C47A1E; color: white; }
+    .sh-group-lbl { padding: 0 14px 5px; font-size: .6rem; font-weight: 700; color: #C47A1E; }
+    .sh-group-lbl.meat { color: #C84A2F; }
+    .sh-group-lbl.fruit { color: #E8873A; }
+    .sh-group-lbl.dairy { color: #4A7C4E; }
+    .sh-item { margin: 0 14px 7px; background: white; border: 1px solid #E8DFC0; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+    .sh-item-avi { width: 36px; height: 36px; border-radius: 50%; background: #F5EDD0; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; }
+    .sh-item-dot { width: 9px; height: 9px; border-radius: 50%; background: #C47A1E; border: 1.5px solid white; position: absolute; bottom: 0; right: 0; }
+    .sh-item-name { font-size: .7rem; font-weight: 600; color: #2A1E00; }
+    .sh-item-sub { font-size: .56rem; color: #8C7A55; }
+    .sh-item-price { margin-left: auto; text-align: right; }
+    .sh-item-amt { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: .72rem; font-weight: 700; color: #2A1E00; }
+    .sh-item-chg { font-size: .58rem; font-weight: 600; }
+    .sh-item-chg.up { color: #C47A1E; }
+    .sh-item-chg.dn { color: #4A7C4E; }
+    .sh-screen-inner { position: relative; padding-bottom: 8px; }
+    .sh-fab-wrap { display: flex; justify-content: flex-end; padding: 0 14px 10px; }
+    .sh-fab { width: 28px; height: 28px; background: #C47A1E; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: .9rem; font-weight: 700; box-shadow: 0 4px 12px rgba(196,122,30,.4); }
+    .sh-tabs { display: flex; border-top: 1px solid #E8DFC0; background: rgba(255,255,255,.7); padding: 7px 0 5px; }
+    .sh-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .48rem; color: #8C7A55; }
+    .sh-tab.active { color: #C47A1E; }
+    .sh-tab-icon { font-size: .82rem; }
+
+    /* ── VALUE CARDS (replaces quote) ── */
+    .value-section { max-width: 1100px; margin: 0 auto; padding: 0 52px 100px; }
+    .value-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .value-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 40px 36px; position: relative; overflow: hidden; transition: transform .22s, box-shadow .22s; }
+    .value-card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(42,30,0,.09); }
+    .value-card::before { content: ''; position: absolute; top: -30px; right: -30px; width: 100px; height: 100px; border-radius: 50%; background: rgba(196,122,30,.07); }
+    .vc-icon { font-size: 2rem; margin-bottom: 14px; }
+    .vc-num { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 3rem; font-weight: 700; color: var(--accent); line-height: 1; margin-bottom: 10px; }
+    .vc-num span { font-size: 1.4rem; }
+    .vc-title { font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
+    .vc-desc { font-size: .875rem; color: var(--muted); line-height: 1.68; }
+
+    /* ── REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── RESPONSIVE ── */
+    /* ── TABLET ── */
+    @media (max-width: 960px) {
+      .hero-wrap { grid-template-columns: 1fr; padding: 120px 32px 60px; gap: 48px; }
+      .hero-visual { margin: 0 auto; }
+      .pill { display: none; }
+      .stats-wrap { padding: 0 32px; margin-bottom: 72px; }
+      .stats-box { grid-template-columns: repeat(3,1fr); padding: 36px 28px; }
+      .features-section, .how-section { padding-left: 32px; padding-right: 32px; }
+      .features-grid { grid-template-columns: repeat(2,1fr); }
+      .fc.wide { grid-column: span 2; }
+      .how-grid { grid-template-columns: 1fr; gap: 40px; }
+      .how-phone-wrap { order: -1; }
+      .value-section { padding-left: 32px; padding-right: 32px; }
+      .cta-wrap { padding: 0 32px 60px; }
+      footer { padding: 24px 32px; }
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 600px) {
+      nav { padding: 14px 20px; }
+      .nav-right .nav-link { display: none; }
+      .nav-cta { padding: 8px 16px; font-size: .8rem; }
+
+      .hero-wrap { padding: 100px 20px 48px; gap: 40px; }
+      .hero-title { font-size: clamp(2rem, 9vw, 2.8rem); }
+      .hero-sub { font-size: .95rem; max-width: 100%; }
+      .hero-actions { gap: 14px; }
+      .btn-primary { padding: 12px 22px; font-size: .88rem; }
+      .hero-note { font-size: .72rem; }
+
+      /* shrink phone so it fits screen */
+      .phone { width: min(260px, 80vw); }
+      .phone2 { width: min(240px, 76vw); }
+
+      .stats-wrap { padding: 0 20px; margin-bottom: 56px; }
+      .stats-box { grid-template-columns: 1fr; padding: 32px 24px; gap: 24px; }
+      .stat-item + .stat-item { border-left: none; border-top: 1px solid rgba(251,246,227,.1); padding-top: 24px; }
+      .stat-num { font-size: 2.2rem; }
+
+      .features-section { padding: 0 20px 72px; }
+      .section-head { margin-bottom: 36px; }
+      .sec-title { font-size: clamp(1.6rem, 6vw, 2rem); }
+      .features-grid { grid-template-columns: 1fr; gap: 14px; }
+      .fc.wide { grid-column: span 1; }
+      .fc-graphic { height: 120px; }
+      .fc.wide .fc-graphic { height: 150px; }
+      .fc-body { padding: 18px 20px 20px; }
+      .fc h3 { font-size: .97rem; }
+      .fc p { font-size: .82rem; }
+
+      .how-section { padding: 0 20px 72px; }
+      .how-grid { grid-template-columns: 1fr; gap: 36px; }
+      .how-phone-wrap { order: -1; }
+      .step { gap: 16px; padding-bottom: 28px; }
+      .step-n { width: 42px; height: 42px; font-size: .75rem; }
+      .step-body h3 { font-size: 1rem; }
+      .step-body p { font-size: .83rem; }
+
+      .value-section { padding: 0 20px 72px; }
+      .value-grid { grid-template-columns: 1fr; gap: 14px; }
+      .value-card { padding: 28px 24px; }
+      .vc-num { font-size: 2.4rem; }
+      .vc-title { font-size: 1rem; }
+      .vc-desc { font-size: .83rem; }
+
+      .cta-wrap { padding: 0 20px 56px; }
+      .cta-box { padding: 40px 24px; }
+      .cta-box h2 { font-size: clamp(1.6rem, 6vw, 2rem); }
+      .cta-btn { padding: 12px 22px; font-size: .88rem; }
+
+      footer { padding: 20px; flex-direction: column; align-items: flex-start; gap: 12px; }
+      .footer-links { gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">
+      <img src="data:image/jpeg;base64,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" alt="Price Book" />
+    </div>
+    Price Book
+  </a>
+  <div class="nav-right">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#how" class="nav-link">How It Works</a>
+    <a href="https://apps.apple.com/app/id6760607131" class="nav-cta">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+      Download Free
+    </a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero-wrap">
+  <div>
+    <div class="hero-eyebrow"><div class="eyebrow-dot"></div> iPhone & iPad App</div>
+    <h1 class="hero-title">Know what things<br><em>actually cost.</em></h1>
+    <p class="hero-sub">Track grocery prices, spot trends, and compare stores — your personal inflation dashboard.</p>
+    <div class="hero-actions">
+      <a href="https://apps.apple.com/app/id6760607131" class="btn-primary">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        Download on App Store
+      </a>
+      <a href="#features" class="btn-ghost">See all features →</a>
+    </div>
+    <p class="hero-note">Free to download · iOS 17+ · iPhone & iPad</p>
+  </div>
+
+  <!-- PHONE: Dashboard -->
+  <div class="hero-visual">
+    <div class="pill left">
+      <div class="pill-lbl">Bananas</div>
+      <div class="pill-val" style="color:#C47A1E">▲ 27.8%</div>
+    </div>
+
+    <div class="phone">
+      <div class="phone-island"></div>
+      <div class="phone-screen">
+        <div class="scr-overview">
+
+          <!-- Header -->
+          <div class="scr-hd">
+            <div>
+              <div class="scr-hd-title">Overview</div>
+              <div class="scr-hd-sub">Track your cost of living</div>
+            </div>
+            <div class="scr-add-btn">🧾 Add History</div>
+          </div>
+
+          <!-- CPI Card -->
+          <div class="scr-cpi">
+            <div class="scr-cpi-top">
+              <div class="scr-cpi-lbl">Cost of Living Change</div>
+              <div class="scr-cpi-badge">Rising</div>
+            </div>
+            <div class="scr-cpi-main">
+              <div class="scr-cpi-num">+2.0<sup>%</sup></div>
+              <div class="scr-cpi-right">
+                <div class="scr-cpi-per">Per $100</div>
+                <div class="scr-cpi-usd">more $2.0</div>
+              </div>
+            </div>
+            <div class="scr-bar-wrap">
+              <div class="scr-bar"><div class="scr-bar-thumb"></div></div>
+            </div>
+            <div class="scr-bar-labels">
+              <span>☀️</span><span>🌤</span><span>☁️</span><span>🌨</span>
+            </div>
+          </div>
+
+          <!-- Price Movers -->
+          <div class="scr-movers">
+            <div class="scr-movers-title">📊 Price Movers</div>
+            <div class="scr-mover-group">
+              <div class="scr-mover-tag up">Rising</div>
+              <div class="scr-mover-row">
+                <div class="scr-mover-emoji">🍌</div>
+                <div class="scr-mover-name">Bananas</div>
+                <div class="scr-mover-bar"><div class="scr-mover-fill up" style="width:90%"></div></div>
+                <div class="scr-mover-pct up">▲27.8%</div>
+              </div>
+              <div class="scr-mover-row">
+                <div class="scr-mover-emoji">🥚</div>
+                <div class="scr-mover-name">Eggs</div>
+                <div class="scr-mover-bar"><div class="scr-mover-fill up" style="width:48%"></div></div>
+                <div class="scr-mover-pct up">▲13.2%</div>
+              </div>
+            </div>
+            <div class="scr-mover-group">
+              <div class="scr-mover-tag dn">Falling</div>
+              <div class="scr-mover-row">
+                <div class="scr-mover-emoji">🍞</div>
+                <div class="scr-mover-name">Bread</div>
+                <div class="scr-mover-bar"><div class="scr-mover-fill dn" style="width:55%"></div></div>
+                <div class="scr-mover-pct dn">▼10.8%</div>
+              </div>
+              <div class="scr-mover-row">
+                <div class="scr-mover-emoji">🥛</div>
+                <div class="scr-mover-name">Whole Milk</div>
+                <div class="scr-mover-bar"><div class="scr-mover-fill dn" style="width:38%"></div></div>
+                <div class="scr-mover-pct dn">▼8.4%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent -->
+          <div class="scr-recent">
+            <div class="scr-recent-hd">
+              <div class="scr-recent-title">🛰 Recent Updates</div>
+              <div class="scr-recent-ct">5 updates</div>
+            </div>
+            <div class="scr-recent-card">
+              <div class="scr-recent-avi">🍊</div>
+              <div class="scr-recent-info">
+                <div class="scr-recent-name">Orange Juice</div>
+                <div class="scr-recent-sub">@ Target · Today</div>
+              </div>
+              <div>
+                <div class="scr-recent-price">$5.29</div>
+                <div class="scr-recent-chg">▲10.4%</div>
+              </div>
+              <div class="scr-fab">+</div>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="scr-tabs">
+            <div class="scr-tab active"><div class="scr-tab-icon">⊞</div><div>Overview</div></div>
+            <div class="scr-tab"><div class="scr-tab-icon">📒</div><div>Price Book</div></div>
+            <div class="scr-tab"><div class="scr-tab-icon">⚙️</div><div>Settings</div></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="pill right">
+      <div class="pill-lbl">Bread</div>
+      <div class="pill-val" style="color:#4A7C4E">▼ 10.8%</div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-wrap reveal">
+  <div class="stats-box">
+    <div class="stat-item">
+      <div class="stat-num">70<span>+</span></div>
+      <div class="stat-desc">Currencies supported<br>for global shoppers</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">40<span>+</span></div>
+      <div class="stat-desc">Localised languages<br>for use anywhere</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" style="font-size:2rem;padding-top:.4rem">iCloud</div>
+      <div class="stat-desc">Synced across devices<br>Your data, privately stored</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+  <div class="section-head reveal">
+    <div class="eyebrow">Features</div>
+    <h2 class="sec-title">Everything you need<br>to shop smarter</h2>
+    <p class="sec-sub">Built for the budget-conscious — from a single grocery run to a full household price history.</p>
+  </div>
+  <div class="features-grid">
+
+    <!-- CPI Dashboard -->
+    <div class="fc reveal">
+      <div class="fc-graphic">
+        <div class="g-cpi">
+          <div class="g-cpi-inner">
+            <div class="g-cpi-big">+2.0%</div>
+            <div class="g-cpi-label">Your inflation rate</div>
+            <div class="g-bar"><div class="g-bar-dot"></div></div>
+            <div class="g-weather"><span>☀️</span><span>🌤</span><span>☁️</span><span>🌨</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-body">
+        <h3>Personal CPI Dashboard</h3>
+        <p>Your own inflation gauge — see exactly how your basket's prices have changed over time.</p>
+      </div>
+    </div>
+
+    <!-- Price Book Shelf -->
+    <div class="fc reveal">
+      <div class="fc-graphic">
+        <div class="g-shelf">
+          <div class="g-shelf-item">
+            <div class="g-shelf-emoji">🥚</div>
+            <div class="g-shelf-name">Eggs</div>
+            <div class="g-shelf-price">$4.29<span style="font-size:.6rem;color:#8C7A55">/doz</span></div>
+            <div class="g-shelf-chg up">▲13.2%</div>
+          </div>
+          <div class="g-shelf-item">
+            <div class="g-shelf-emoji">🥛</div>
+            <div class="g-shelf-name">Whole Milk</div>
+            <div class="g-shelf-price">$3.29<span style="font-size:.6rem;color:#8C7A55">/gal</span></div>
+            <div class="g-shelf-chg dn">▼8.4%</div>
+          </div>
+          <div class="g-shelf-item">
+            <div class="g-shelf-emoji">🍌</div>
+            <div class="g-shelf-name">Bananas</div>
+            <div class="g-shelf-price">$0.69<span style="font-size:.6rem;color:#8C7A55">/lb</span></div>
+            <div class="g-shelf-chg up">▲27.8%</div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-body">
+        <h3>Price Book Shelf</h3>
+        <p>Browse by category, switch to Timeline or Merchant views, and track every price record.</p>
+      </div>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="fc reveal">
+      <div class="fc-graphic" style="padding: 16px;">
+        <div style="background:white;border:1px solid #E8DFC0;border-radius:14px;width:100%;height:100%;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;position:relative;">
+          <div style="position:absolute;top:10px;left:12px;font-size:.6rem;color:#8C7A55;">Price Trend — Eggs</div>
+          <svg width="100%" height="70%" viewBox="0 0 200 80" preserveAspectRatio="none" style="position:absolute;bottom:20px;left:0;right:0;">
+            <polyline points="10,62 60,58 110,50 160,36 195,22"
+              fill="none" stroke="#C47A1E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="195" cy="22" r="4" fill="#C47A1E"/>
+          </svg>
+          <div style="display:flex;justify-content:space-between;font-size:.55rem;color:#C4B48A;margin-top:auto;">
+            <span>Mar 8</span><span>Mar 15</span><span>Mar 22</span><span>Mar 29</span>
+          </div>
+        </div>
+      </div>
+      <div class="fc-body">
+        <h3>Price Trend Charts</h3>
+        <p>Full history with all-time low, latest, and average — know if today's price is a deal.</p>
+      </div>
+    </div>
+
+    <!-- Cross-store (wide) -->
+    <div class="fc wide reveal">
+      <div class="fc-graphic">
+        <div class="g-stores">
+          <div class="g-store-col">
+            <div class="g-store-hd">Walmart</div>
+            <div class="g-store-price">
+              <span class="g-store-emoji">🥚</span>
+              <div class="g-store-amt">$3.49</div>
+              <div class="g-store-name">/ dozen</div>
+            </div>
+            <div class="g-store-price">
+              <span class="g-store-emoji">🥛</span>
+              <div class="g-store-amt">$3.29</div>
+              <div class="g-store-name">/ gal</div>
+            </div>
+          </div>
+          <div class="g-vs">vs</div>
+          <div class="g-store-col">
+            <div class="g-store-hd">Target</div>
+            <div class="g-store-price best">
+              <span class="g-store-emoji">🥚</span>
+              <div class="g-store-amt best">$3.19</div>
+              <div class="g-store-name">/ dozen</div>
+              <div class="g-store-badge">Best</div>
+            </div>
+            <div class="g-store-price">
+              <span class="g-store-emoji">🥛</span>
+              <div class="g-store-amt">$3.49</div>
+              <div class="g-store-name">/ gal</div>
+            </div>
+          </div>
+          <div class="g-vs">vs</div>
+          <div class="g-store-col">
+            <div class="g-store-hd">Whole Foods</div>
+            <div class="g-store-price">
+              <span class="g-store-emoji">🥚</span>
+              <div class="g-store-amt">$4.29</div>
+              <div class="g-store-name">/ dozen</div>
+            </div>
+            <div class="g-store-price best">
+              <span class="g-store-emoji">🥛</span>
+              <div class="g-store-amt best">$2.99</div>
+              <div class="g-store-name">/ gal</div>
+              <div class="g-store-badge">Best</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-body">
+        <h3>Cross-Store Comparison</h3>
+        <p>Record the same item from multiple stores and Price Book tells you exactly where to buy. No more guesswork at the checkout.</p>
+      </div>
+    </div>
+
+    <!-- Receipt Scanner -->
+    <div class="fc reveal">
+      <div class="fc-graphic">
+        <div class="g-scan">
+          <div class="g-scan-receipt">
+            <div class="g-scan-line"></div>
+            <div class="g-scan-line short"></div>
+            <div class="g-scan-line price"></div>
+            <div class="g-scan-line"></div>
+            <div class="g-scan-line short price"></div>
+            <div class="g-scan-line"></div>
+            <div class="g-scan-line price"></div>
+          </div>
+          <div class="g-scan-beam">
+            <div class="g-scan-corner tl"></div>
+            <div class="g-scan-corner tr"></div>
+            <div class="g-scan-corner bl"></div>
+            <div class="g-scan-corner br"></div>
+            <div class="g-scan-red"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-body">
+        <h3>Receipt Scanner</h3>
+        <p>Photograph any receipt — OCR extracts products and prices instantly, in any language.</p>
+      </div>
+    </div>
+
+    <!-- Widget -->
+    <div class="fc reveal">
+      <div class="fc-graphic">
+        <div class="g-widget">
+          <div class="g-widget-sm">
+            <div class="g-widget-emoji">🥚</div>
+            <div>
+              <div class="g-widget-name">Eggs</div>
+              <div class="g-widget-price">$4.29 ▲</div>
+            </div>
+          </div>
+          <div class="g-widget-md">
+            <div style="font-size:.58rem;font-weight:600;color:#8C7A55;margin-bottom:6px;">Recent Prices</div>
+            <div class="g-widget-rows">
+              <div class="g-widget-row">
+                <div class="g-widget-row-name">🥛 Whole Milk</div>
+                <div class="g-widget-row-price dn">$3.29 ▼</div>
+              </div>
+              <div class="g-widget-row">
+                <div class="g-widget-row-name">🍌 Bananas</div>
+                <div class="g-widget-row-price up">$0.69 ▲</div>
+              </div>
+              <div class="g-widget-row">
+                <div class="g-widget-row-name">🍞 Bread</div>
+                <div class="g-widget-row-price dn">$3.29 ▼</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-body">
+        <h3>Home Screen Widget</h3>
+        <p>Small, medium, and large sizes — your prices at a glance without opening the app.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="reveal">
+    <div class="eyebrow">How It Works</div>
+    <h2 class="sec-title">Three steps to a<br>smarter shopping habit</h2>
+  </div>
+  <div class="how-grid">
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-n">01</div>
+        <div class="step-body">
+          <h3>Add your first item</h3>
+          <p>Scan a receipt or enter manually. Assign a category, emoji, and store — ten seconds per item.</p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-n">02</div>
+        <div class="step-body">
+          <h3>Log prices after each shop</h3>
+          <p>Update prices as you shop. Price Book builds a timestamped history and draws the trend automatically.</p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-n">03</div>
+        <div class="step-body">
+          <h3>Let the dashboard guide you</h3>
+          <p>The CPI gauge and price movers show what's rising, what's falling, and which store is cheapest.</p>
+        </div>
+      </div>
+    </div>
+    <!-- SHELF PHONE MOCKUP -->
+    <div class="how-phone-wrap reveal">
+      <div class="phone2">
+        <div class="phone2-island"></div>
+        <div class="phone2-screen">
+          <div class="sh-hd">
+            <div class="sh-hd-title">Price Book</div>
+          </div>
+          <div class="sh-seg">
+            <div class="sh-seg-btn active">⊞ Shelf</div>
+            <div class="sh-seg-btn">📅 Timeline</div>
+            <div class="sh-seg-btn">🏪 Merchant</div>
+          </div>
+          <div class="sh-cats">
+            <div class="sh-cat active">🏠 All</div>
+            <div class="sh-cat">🥛 Dairy</div>
+            <div class="sh-cat">🥚 Eggs</div>
+            <div class="sh-cat">🥩 Meat</div>
+          </div>
+          <div class="sh-screen-inner">
+            <div class="sh-group-lbl dairy">🥛 Dairy · 1</div>
+            <div class="sh-item">
+              <div class="sh-item-avi">🥛<div class="sh-item-dot" style="background:#4A7C4E"></div></div>
+              <div>
+                <div class="sh-item-name">Whole Milk</div>
+                <div class="sh-item-sub">3 records</div>
+              </div>
+              <div class="sh-item-price">
+                <div class="sh-item-amt">$3.29<span style="font-size:.52rem;color:#8C7A55">/gal</span></div>
+                <div class="sh-item-chg dn">▼8.4%</div>
+              </div>
+            </div>
+            <div class="sh-group-lbl meat">🥩 Meat · 1</div>
+            <div class="sh-item">
+              <div class="sh-item-avi">🍗<div class="sh-item-dot" style="background:#C84A2F"></div></div>
+              <div>
+                <div class="sh-item-name">Chicken</div>
+                <div class="sh-item-sub">3 records</div>
+              </div>
+              <div class="sh-item-price">
+                <div class="sh-item-amt">$3.19<span style="font-size:.52rem;color:#8C7A55">/lb</span></div>
+                <div class="sh-item-chg up">▲14.3%</div>
+              </div>
+            </div>
+            <div class="sh-group-lbl fruit" style="color:#E8873A">🍎 Fruit · 1</div>
+            <div class="sh-item">
+              <div class="sh-item-avi">🍌<div class="sh-item-dot" style="background:#E8873A"></div></div>
+              <div>
+                <div class="sh-item-name">Bananas</div>
+                <div class="sh-item-sub">3 records</div>
+              </div>
+              <div class="sh-item-price">
+                <div class="sh-item-amt">$0.69<span style="font-size:.52rem;color:#8C7A55">/lb</span></div>
+                <div class="sh-item-chg up">▲27.8%</div>
+              </div>
+            </div>
+            <div class="sh-fab-wrap"><div class="sh-fab">+</div></div>
+          </div>
+          <div class="sh-tabs">
+            <div class="sh-tab"><div class="sh-tab-icon">⊞</div><div>Overview</div></div>
+            <div class="sh-tab active"><div class="sh-tab-icon">📒</div><div>Price Book</div></div>
+            <div class="sh-tab"><div class="sh-tab-icon">⚙️</div><div>Settings</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VALUE CARDS -->
+<div class="value-section">
+  <div class="value-grid">
+    <div class="value-card reveal">
+      <div class="vc-icon">📉</div>
+      <div class="vc-num">2×</div>
+      <div class="vc-title">Best price, right store</div>
+      <div class="vc-desc">See which store is cheapest for each item — before you drive there.</div>
+    </div>
+    <div class="value-card reveal">
+      <div class="vc-icon">📊</div>
+      <div class="vc-num">CPI</div>
+      <div class="vc-title">Your inflation rate</div>
+      <div class="vc-desc">Built from your basket — not a national average.</div>
+    </div>
+    <div class="value-card reveal">
+      <div class="vc-icon">🧾</div>
+      <div class="vc-num">0</div>
+      <div class="vc-title">Zero typing</div>
+      <div class="vc-desc">Scan any receipt. OCR does the rest, in 40+ languages.</div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-wrap reveal">
+  <div class="cta-box">
+    <h2>Start your price book<br>today — it's free.</h2>
+    <p>Core features are completely free. No subscription required to get started.</p>
+    <a href="https://apps.apple.com/app/id6760607131" class="cta-btn">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+      Download on the App Store
+    </a>
+    <p class="cta-note">Requires iOS 17.0 or later · Universal app for iPhone & iPad</p>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div>© 2026 Price Book · Made with ♥ by an indie developer</div>
+  <div class="footer-links">
+    <a href="mailto:lpgreat@qq.com">Contact</a>
+    <a href="https://perry-lee.github.io/pricetracker-privacy/" target="_blank" rel="noopener">Privacy Policy</a>
+  </div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((el) => {
+      if (el.isIntersecting) {
+        setTimeout(() => el.target.classList.add('in'), el.target.dataset.d || 0);
+        io.unobserve(el.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
